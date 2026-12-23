@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">PermScope</string>
+
+    <!-- Navigation -->
+    <string name="nav_apps">Apps</string>
+    <string name="nav_scripts">Scripts</string>
+    <string name="nav_shizuku">Shizuku</string>
+
+    <!-- Scope & Filters -->
+    <string name="scope_launchable">Launchable</string>
+    <string name="scope_all_packages">All Packages</string>
+    <string name="search_apps_hint">Search apps or package ID</string>
+    <string name="search_permissions_hint">Search permissions or ops</string>
+    <string name="filter_all">All</string>
+    <string name="filter_user">User</string>
+    <string name="filter_system">System</string>
+    <string name="filter_modified">Modified</string>
+    <string name="filter_granted">Granted</string>
+    <string name="filter_denied">Denied / Restricted</string>
+    <string name="filter_controllable">Controllable</string>
+    <string name="filter_locked">OS-Locked</string>
+
+    <!-- Tabs -->
+    <string name="tab_permissions">Permissions</string>
+    <string name="tab_appops">AppOps</string>
+    <string name="tab_hidden">Hidden &amp; Custom</string>
+
+    <!-- Shizuku Status -->
+    <string name="shizuku_not_installed">Shizuku not installed</string>
+    <string name="shizuku_stopped">Shizuku service stopped</string>
+    <string name="shizuku_permission_needed">Authorization needed</string>
+    <string name="shizuku_connecting">Connecting to Shizuku…</string>
+    <string name="shizuku_connected">Shizuku connected</string>
+    <string name="shizuku_error">Connection error</string>
+    <string name="action_grant_shizuku">Grant Access</string>
+    <string name="action_open_shizuku">Open Shizuku</string>
+    <string name="action_get_shizuku">Get Shizuku</string>
+    <string name="action_reconnect">Reconnect</string>
+
+    <!-- Actions & Labels -->
+    <string name="action_back">Navigate back</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_app_info">System App Info</string>
+    <string name="action_export_script">Export Script</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copy_script">Copy Script</string>
+    <string name="action_share_script">Share</string>
+    <string name="action_save_sh">Save .sh</string>
+    <string name="action_stage_script">Stage in Script</string>
+    <string name="action_clear_staged">Clear All</string>
+    <string name="msg_copied">Copied to clipboard</string>
+    <string name="msg_staged">Added to Scripts queue</string>
+    <string name="msg_script_saved">Script saved</string>
+    <string name="msg_script_save_failed">Could not save script</string>
+</resources>

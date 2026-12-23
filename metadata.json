@@ -1,0 +1,6 @@
+{
+  "name": "PermScope",
+  "description": "Shizuku-powered Android permission and AppOps inspector with hidden permission mapping and ADB script export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

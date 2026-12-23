@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg">#FF0B5CAD</color>
+    <color name="cobalt_primary">#FF0B5CAD</color>
+    <color name="teal_secondary">#FF006D5B</color>
+    <color name="paper_background">#FFF6F8FA</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
