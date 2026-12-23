@@ -16,6 +16,8 @@ import com.example.model.PackageScope
 import com.example.model.PermissionFilter
 import com.example.model.ScriptCommand
 import com.example.model.ShizukuState
+import com.example.model.ThemeMode
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -68,8 +70,10 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
     private val shizukuManager = app.shizukuManager
     private val packageRepository = app.packageRepository
     private val prefsRepository = app.preferencesRepository
+    private val scriptStorage = app.scriptStorageRepository
 
     val shizukuState: StateFlow<ShizukuState> = shizukuManager.state
+    val currentUserId: String get() = shizukuManager.getCurrentUserId()
 
     private val _prefs = MutableStateFlow(UserPreferences())
     val prefs: StateFlow<UserPreferences> = _prefs.asStateFlow()
@@ -87,13 +91,22 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     private val modifiedCounts = mutableMapOf<String, Int>()
+    private var loadAppsJob: Job? = null
+    private var loadDetailJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            val savedScripts = scriptStorage.loadCommands()
+            if (savedScripts.isNotEmpty() && _scriptCommands.value.isEmpty()) {
+                _scriptCommands.value = savedScripts
+            }
+        }
+
         viewModelScope.launch {
             val initialPrefs = prefsRepository.preferences.first()
             _prefs.value = initialPrefs
             _appsState.update { it.copy(scope = initialPrefs.defaultScope) }
-            loadApps(initialPrefs.defaultScope)
+            startLoadApps(initialPrefs.defaultScope)
 
             // Keep prefs reactive
             prefsRepository.preferences.collect { updated ->
@@ -128,8 +141,8 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
         _appsState.update { it.copy(scope = scope) }
         viewModelScope.launch {
             prefsRepository.setDefaultScope(scope)
-            loadApps(scope)
         }
+        startLoadApps(scope)
     }
 
     fun setAppFilter(filter: AppListFilter) {
@@ -141,18 +154,24 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refreshApps() {
-        viewModelScope.launch { loadApps(_appsState.value.scope) }
+        startLoadApps(_appsState.value.scope)
     }
 
-    private suspend fun loadApps(scope: PackageScope) {
-        _appsState.update { it.copy(isLoading = true) }
-        val loaded = runCatching {
-            packageRepository.loadApps(scope, modifiedCounts.toMap())
-        }.getOrElse {
-            _messages.tryEmit("Failed to query installed apps.")
-            emptyList()
+    private fun startLoadApps(scope: PackageScope) {
+        loadAppsJob?.cancel()
+        loadAppsJob = viewModelScope.launch {
+            _appsState.update { it.copy(isLoading = true) }
+            val loaded = runCatching {
+                packageRepository.loadApps(scope, modifiedCounts.toMap())
+            }.getOrElse {
+                if (scope == _appsState.value.scope) {
+                    _messages.tryEmit("Failed to query installed apps.")
+                }
+                emptyList()
+            }
+            if (_appsState.value.scope != scope) return@launch
+            _appsState.update { it.copy(isLoading = false, allApps = loaded) }
         }
-        _appsState.update { it.copy(isLoading = false, allApps = loaded) }
     }
 
     fun selectApp(packageName: String) {
@@ -160,6 +179,7 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
         if (currentPkg == packageName && _detailState.value.detail != null) {
             return
         }
+        loadDetailJob?.cancel()
         val initialFilter = if (_prefs.value.showOsLockedByDefault) {
             PermissionFilter.ALL
         } else {
@@ -171,16 +191,18 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
             activeTab = DetailTab.PERMISSIONS,
             permissionFilter = initialFilter,
         )
-        viewModelScope.launch { loadDetailInternal(packageName) }
+        loadDetailJob = viewModelScope.launch { loadDetailInternal(packageName) }
     }
 
     fun clearSelectedApp() {
+        loadDetailJob?.cancel()
         _detailState.value = DetailUiState()
     }
 
     fun refreshDetail() {
         val pkg = _detailState.value.selectedPackage ?: return
-        viewModelScope.launch {
+        loadDetailJob?.cancel()
+        loadDetailJob = viewModelScope.launch {
             _detailState.update { it.copy(isLoading = true, error = null) }
             loadDetailInternal(pkg)
         }
@@ -188,6 +210,9 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
 
     private suspend fun loadDetailInternal(packageName: String) {
         val detail = packageRepository.loadAppDetail(packageName)
+        // Guard against stale async completion after user switched to another app
+        if (_detailState.value.selectedPackage != packageName) return
+
         if (detail == null) {
             _detailState.update {
                 it.copy(isLoading = false, error = "App details are no longer available.")
@@ -265,7 +290,9 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
                 _messages.tryEmit(msg)
             }
 
-            loadDetailInternal(pkg)
+            if (_detailState.value.selectedPackage == pkg) {
+                loadDetailInternal(pkg)
+            }
             _detailState.update { it.copy(busyKeys = it.busyKeys - busyKey) }
         }
     }
@@ -302,7 +329,9 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
                 _messages.tryEmit(msg)
             }
 
-            loadDetailInternal(pkg)
+            if (_detailState.value.selectedPackage == pkg) {
+                loadDetailInternal(pkg)
+            }
             _detailState.update { it.copy(busyKeys = it.busyKeys - busyKey) }
         }
     }
@@ -313,14 +342,19 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
         val label = detail.app.label
 
         val cmd = when {
-            item.isRuntime -> ScriptCommand(
-                id = "perm_${pkg}_${item.name}",
-                packageName = pkg,
-                appLabel = label,
-                label = "Revoke ${item.label}",
-                command = "pm revoke $pkg ${item.name}",
-                rollbackCommand = "pm grant $pkg ${item.name}",
-            )
+            item.isRuntime -> {
+                val action = if (item.isGranted) "revoke" else "grant"
+                val inverse = if (item.isGranted) "grant" else "revoke"
+                val verb = if (item.isGranted) "Revoke" else "Grant"
+                ScriptCommand(
+                    id = "perm_${pkg}_${item.name}",
+                    packageName = pkg,
+                    appLabel = label,
+                    label = "$verb ${item.label}",
+                    command = "pm $action $pkg ${item.name}",
+                    rollbackCommand = "pm $inverse $pkg ${item.name}",
+                )
+            }
             item.mappedAppOp != null -> ScriptCommand(
                 id = "op_${pkg}_${item.mappedAppOp}",
                 packageName = pkg,
@@ -350,7 +384,12 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
             _messages.tryEmit("No revoked permissions or modified AppOps to snapshot yet.")
             return
         }
-        snapshot.forEach(::stageCommand)
+        snapshot.forEach { newCmd ->
+            _scriptCommands.update { current ->
+                listOf(newCmd) + current.filterNot { it.id == newCmd.id }
+            }
+        }
+        persistScripts()
         _messages.tryEmit("Staged ${snapshot.size} commands from ${detail.app.label}")
     }
 
@@ -359,20 +398,31 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
             val filtered = current.filterNot { it.id == newCommand.id }
             listOf(newCommand) + filtered
         }
+        persistScripts()
     }
 
     fun toggleScriptCommand(id: String) {
         _scriptCommands.update { list ->
             list.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }
         }
+        persistScripts()
     }
 
     fun removeScriptCommand(id: String) {
         _scriptCommands.update { list -> list.filterNot { it.id == id } }
+        persistScripts()
     }
 
     fun clearScriptCommands() {
         _scriptCommands.value = emptyList()
+        persistScripts()
+    }
+
+    private fun persistScripts() {
+        val snapshot = _scriptCommands.value
+        viewModelScope.launch {
+            scriptStorage.saveCommands(snapshot)
+        }
     }
 
     fun setShowOsLockedByDefault(show: Boolean) {
@@ -385,6 +435,14 @@ class PermScopeViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setIncludeRollbackComments(include: Boolean) {
         viewModelScope.launch { prefsRepository.setIncludeRollbackComments(include) }
+    }
+
+    fun setIncludeUserFlag(include: Boolean) {
+        viewModelScope.launch { prefsRepository.setIncludeUserFlag(include) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { prefsRepository.setThemeMode(mode) }
     }
 
     fun emitMessage(text: String) {

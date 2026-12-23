@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SearchOff
@@ -44,13 +47,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.model.AppListFilter
 import com.example.model.InstalledApp
 import com.example.model.PackageScope
 import com.example.model.ShizukuState
+import com.example.model.ThemeMode
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.SearchInputBar
@@ -64,16 +69,23 @@ import com.example.ui.viewmodel.AppsUiState
 fun AppsScreen(
     appsState: AppsUiState,
     shizukuState: ShizukuState,
+    themeMode: ThemeMode,
     selectedPackage: String?,
     onScopeChange: (PackageScope) -> Unit,
     onFilterChange: (AppListFilter) -> Unit,
     onSearchChange: (String) -> Unit,
     onRefresh: () -> Unit,
+    onToggleTheme: (ThemeMode) -> Unit,
     onAppClick: (String) -> Unit,
     onShizukuBannerClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val filteredApps = appsState.filteredApps
+    val isDarkActive = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
 
     Column(
         modifier = modifier
@@ -85,20 +97,33 @@ fun AppsScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
+                .padding(start = 16.dp, end = 4.dp, top = 14.dp, bottom = 6.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "PermScope",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${filteredApps.size} of ${appsState.allApps.size} packages · com.one.permissions",
+                    text = stringResource(R.string.apps_count_format, filteredApps.size, appsState.allApps.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(
+                onClick = {
+                    val next = if (isDarkActive) ThemeMode.LIGHT else ThemeMode.DARK
+                    onToggleTheme(next)
+                },
+                modifier = Modifier.testTag("apps_theme_toggle_button"),
+            ) {
+                Icon(
+                    imageVector = if (isDarkActive) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                    contentDescription = stringResource(R.string.action_toggle_theme),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(
@@ -107,7 +132,7 @@ fun AppsScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Refresh apps",
+                    contentDescription = stringResource(R.string.action_refresh),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -143,7 +168,7 @@ fun AppsScreen(
                 modifier = Modifier.testTag("scope_launchable_btn"),
             ) {
                 Text(
-                    text = "Launchable",
+                    text = stringResource(R.string.scope_launchable),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -164,7 +189,7 @@ fun AppsScreen(
                 modifier = Modifier.testTag("scope_all_packages_btn"),
             ) {
                 Text(
-                    text = "All Packages",
+                    text = stringResource(R.string.scope_all_packages),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -175,7 +200,7 @@ fun AppsScreen(
         SearchInputBar(
             query = appsState.searchQuery,
             onQueryChange = onSearchChange,
-            placeholder = "Search apps or package ID",
+            placeholder = stringResource(R.string.search_apps_hint),
             testTag = "apps_search_input",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
@@ -189,10 +214,10 @@ fun AppsScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             val filters = listOf(
-                AppListFilter.ALL to "All",
-                AppListFilter.USER to "User",
-                AppListFilter.SYSTEM to "System",
-                AppListFilter.MODIFIED to "Modified",
+                AppListFilter.ALL to stringResource(R.string.filter_all),
+                AppListFilter.USER to stringResource(R.string.filter_user),
+                AppListFilter.SYSTEM to stringResource(R.string.filter_system),
+                AppListFilter.MODIFIED to stringResource(R.string.filter_modified),
             )
             filters.forEach { (filter, label) ->
                 val selected = appsState.filter == filter
@@ -231,9 +256,9 @@ fun AppsScreen(
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = if (appsState.scope == PackageScope.ALL) {
-                                "Scanning all installed packages…"
+                                stringResource(R.string.scanning_all_packages)
                             } else {
-                                "Scanning launchable apps…"
+                                stringResource(R.string.scanning_launchable_apps)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -245,11 +270,11 @@ fun AppsScreen(
             filteredApps.isEmpty() -> {
                 EmptyStatePanel(
                     icon = Icons.Rounded.SearchOff,
-                    title = "No matching apps",
+                    title = stringResource(R.string.empty_apps_title),
                     subtitle = if (appsState.filter == AppListFilter.MODIFIED) {
-                        "No apps have revoked permissions or overridden AppOps yet in this session."
+                        stringResource(R.string.empty_apps_modified)
                     } else {
-                        "Try another search term or switch between Launchable and All Packages."
+                        stringResource(R.string.empty_apps_search)
                     },
                     modifier = Modifier.weight(1f),
                 )

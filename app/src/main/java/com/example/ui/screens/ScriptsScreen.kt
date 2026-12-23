@@ -40,12 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.ScriptBuilder
 import com.example.data.UserPreferences
 import com.example.model.ScriptCommand
@@ -59,8 +61,10 @@ import com.example.ui.theme.PermScopeTokens
 fun ScriptsScreen(
     commands: List<ScriptCommand>,
     prefs: UserPreferences,
+    currentUserId: String,
     onToggleAdbPrefix: (Boolean) -> Unit,
     onToggleRollback: (Boolean) -> Unit,
+    onToggleUserFlag: (Boolean) -> Unit,
     onToggleCommand: (String) -> Unit,
     onRemoveCommand: (String) -> Unit,
     onClearAll: () -> Unit,
@@ -71,11 +75,19 @@ fun ScriptsScreen(
     modifier: Modifier = Modifier,
 ) {
     val activeCount = commands.count { it.enabled }
-    val scriptText = remember(commands, prefs.includeAdbPrefix, prefs.includeRollbackComments) {
+    val scriptText = remember(
+        commands,
+        prefs.includeAdbPrefix,
+        prefs.includeRollbackComments,
+        prefs.includeUserFlag,
+        currentUserId,
+    ) {
         ScriptBuilder.formatScript(
             commands = commands,
             includeAdbPrefix = prefs.includeAdbPrefix,
             includeRollbackComments = prefs.includeRollbackComments,
+            includeUserFlag = prefs.includeUserFlag,
+            userId = currentUserId,
         )
     }
     val statusColors = PermScopeTokens.status
@@ -93,12 +105,12 @@ fun ScriptsScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "ADB Scripts",
+                    text = stringResource(R.string.scripts_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "$activeCount selected · export or share reproducible .sh files",
+                    text = stringResource(R.string.scripts_subtitle_format, activeCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -108,7 +120,7 @@ fun ScriptsScreen(
                     onClick = onClearAll,
                     modifier = Modifier.testTag("scripts_clear_all_btn"),
                 ) {
-                    Text("Clear")
+                    Text(stringResource(R.string.action_clear_staged))
                 }
             }
         }
@@ -116,15 +128,15 @@ fun ScriptsScreen(
         if (commands.isEmpty()) {
             EmptyStatePanel(
                 icon = Icons.Rounded.Terminal,
-                title = "No commands staged yet",
-                subtitle = "Toggle any permission or AppOp via Shizuku, or tap 'Stage script' / 'Audit note' inside an app to build a shareable shell script.",
+                title = stringResource(R.string.scripts_empty_title),
+                subtitle = stringResource(R.string.scripts_empty_subtitle),
                 modifier = Modifier.weight(1f),
                 action = {
                     Button(
                         onClick = onBrowseApps,
                         modifier = Modifier.testTag("scripts_browse_apps_btn"),
                     ) {
-                        Text("Inspect Apps")
+                        Text(stringResource(R.string.scripts_inspect_apps))
                     }
                 },
             )
@@ -145,7 +157,7 @@ fun ScriptsScreen(
                     FilterChip(
                         selected = prefs.includeAdbPrefix,
                         onClick = { onToggleAdbPrefix(!prefs.includeAdbPrefix) },
-                        label = { Text("adb shell prefix") },
+                        label = { Text(stringResource(R.string.scripts_prefix_chip)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -155,12 +167,22 @@ fun ScriptsScreen(
                     FilterChip(
                         selected = prefs.includeRollbackComments,
                         onClick = { onToggleRollback(!prefs.includeRollbackComments) },
-                        label = { Text("Rollback comments") },
+                        label = { Text(stringResource(R.string.scripts_rollback_chip)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
                         modifier = Modifier.testTag("script_rollback_chip"),
+                    )
+                    FilterChip(
+                        selected = prefs.includeUserFlag,
+                        onClick = { onToggleUserFlag(!prefs.includeUserFlag) },
+                        label = { Text(stringResource(R.string.scripts_user_chip_format, currentUserId)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.testTag("script_user_flag_chip"),
                     )
                 }
             }
@@ -180,19 +202,19 @@ fun ScriptsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             StatusPill(
-                                text = "permscope_rules.sh",
+                                text = stringResource(R.string.scripts_filename),
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 isMono = true,
                             )
                             Text(
-                                text = "${scriptText.lines().size} lines",
+                                text = stringResource(R.string.scripts_lines_format, scriptText.lines().size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = statusColors.codeComment,
                             )
                         }
                         Spacer(Modifier.height(10.dp))
-                        val annotated = remember(scriptText) {
+                        val annotated = remember(scriptText, statusColors) {
                             buildAnnotatedString {
                                 scriptText.lines().forEachIndexed { idx, line ->
                                     if (idx > 0) append('\n')
@@ -267,7 +289,7 @@ fun ScriptsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Copy", maxLines = 1)
+                        Text(stringResource(R.string.action_copy), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { onShareScript(scriptText) },
@@ -281,7 +303,7 @@ fun ScriptsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Share", maxLines = 1)
+                        Text(stringResource(R.string.action_share_script), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { onSaveScript(scriptText) },
@@ -295,14 +317,14 @@ fun ScriptsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(".sh", maxLines = 1)
+                        Text(stringResource(R.string.action_save_sh), maxLines = 1)
                     }
                 }
             }
 
             item {
                 Text(
-                    text = "Staged Commands (${commands.size})",
+                    text = stringResource(R.string.scripts_staged_header, commands.size),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),

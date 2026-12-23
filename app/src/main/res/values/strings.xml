@@ -10,22 +10,69 @@
     <string name="scope_launchable">Launchable</string>
     <string name="scope_all_packages">All Packages</string>
     <string name="search_apps_hint">Search apps or package ID</string>
-    <string name="search_permissions_hint">Search permissions or ops</string>
+    <string name="search_permissions_hint">Search permissions or descriptions</string>
+    <string name="search_appops_hint">Filter live AppOps</string>
     <string name="filter_all">All</string>
     <string name="filter_user">User</string>
     <string name="filter_system">System</string>
     <string name="filter_modified">Modified</string>
     <string name="filter_granted">Granted</string>
-    <string name="filter_denied">Denied / Restricted</string>
+    <string name="filter_denied">Denied / Mod</string>
     <string name="filter_controllable">Controllable</string>
     <string name="filter_locked">OS-Locked</string>
 
-    <!-- Tabs -->
-    <string name="tab_permissions">Permissions</string>
+    <!-- Headers & Subtitles -->
+    <string name="apps_count_format">%1$d of %2$d packages · com.one.permissions</string>
+    <string name="scanning_all_packages">Scanning all installed packages…</string>
+    <string name="scanning_launchable_apps">Scanning launchable apps…</string>
+    <string name="empty_apps_title">No matching apps</string>
+    <string name="empty_apps_modified">No apps have revoked permissions or overridden AppOps yet in this session.</string>
+    <string name="empty_apps_search">Try another search term or switch between Launchable and All Packages.</string>
+
+    <!-- Inspector -->
+    <string name="inspector_title_fallback">Inspector</string>
+    <string name="inspector_empty_title">Select an app to inspect</string>
+    <string name="inspector_empty_subtitle">Choose any installed package to inspect runtime permissions, hidden install flags, and live AppOps.</string>
+    <string name="inspector_readonly_banner">Read-only mode. Connect Shizuku to toggle permissions &amp; read live AppOps.</string>
+    <string name="tab_permissions_count">Permissions (%1$d)</string>
     <string name="tab_appops">AppOps</string>
-    <string name="tab_hidden">Hidden &amp; Custom</string>
+    <string name="tab_appops_count">AppOps (%1$d)</string>
+    <string name="tab_hidden_count">Hidden (%1$d)</string>
+    <string name="label_granted">Granted</string>
+    <string name="label_runtime">Runtime</string>
+    <string name="label_install">Install</string>
+    <string name="label_modified">Modified</string>
+    <string name="label_denied">Denied</string>
+    <string name="label_pm_toggle">PM Toggle</string>
+    <string name="label_os_locked">OS-Locked</string>
+    <string name="action_show_details">Why / details</string>
+    <string name="action_hide_details">Hide details</string>
+    <string name="action_stage_script">Stage script</string>
+    <string name="action_audit_note">Audit note</string>
+    <string name="empty_permissions_title">No matching permissions</string>
+    <string name="empty_permissions_subtitle">Adjust the search or filter chips to see other declared permissions.</string>
+    <string name="appops_shizuku_required_title">Shizuku required for live AppOps</string>
+    <string name="appops_shizuku_required_subtitle">Connect Shizuku to query and toggle real device operations directly via appops.</string>
+    <string name="appops_error_title">Could not load AppOps</string>
+    <string name="appops_empty_title">No AppOps reported</string>
+    <string name="appops_empty_subtitle">This app has no matching AppOps entries on the current Android version.</string>
+
+    <!-- Scripts -->
+    <string name="scripts_title">ADB Scripts</string>
+    <string name="scripts_subtitle_format">%1$d selected · export or share reproducible .sh files</string>
+    <string name="scripts_empty_title">No commands staged yet</string>
+    <string name="scripts_empty_subtitle">Toggle any permission or AppOp via Shizuku, or tap \'Stage script\' / \'Audit note\' inside an app to build a shareable shell script.</string>
+    <string name="scripts_inspect_apps">Inspect Apps</string>
+    <string name="scripts_prefix_chip">adb shell prefix</string>
+    <string name="scripts_rollback_chip">Rollback comments</string>
+    <string name="scripts_user_chip_format">--user %1$s</string>
+    <string name="scripts_staged_header">Staged Commands (%1$d)</string>
+    <string name="scripts_lines_format">%1$d lines</string>
+    <string name="scripts_filename">permscope_rules.sh</string>
 
     <!-- Shizuku Status -->
+    <string name="shizuku_screen_title">Shizuku &amp; Settings</string>
+    <string name="shizuku_screen_subtitle">Direct shell bridge for pm &amp; appops control</string>
     <string name="shizuku_not_installed">Shizuku not installed</string>
     <string name="shizuku_stopped">Shizuku service stopped</string>
     <string name="shizuku_permission_needed">Authorization needed</string>
@@ -34,8 +81,32 @@
     <string name="shizuku_error">Connection error</string>
     <string name="action_grant_shizuku">Grant Access</string>
     <string name="action_open_shizuku">Open Shizuku</string>
+    <string name="action_open_app">Open App</string>
     <string name="action_get_shizuku">Get Shizuku</string>
     <string name="action_reconnect">Reconnect</string>
+    <string name="action_check">Check</string>
+    <string name="action_open_shizuku_setup">Open Shizuku Setup</string>
+    <string name="shizuku_guide_title">Quick Start (No Root Needed)</string>
+    <string name="shizuku_guide_btn">Official Shizuku Setup Guide</string>
+
+    <!-- Appearance & Settings -->
+    <string name="appearance_title">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="action_toggle_theme">Switch light or dark theme</string>
+    <string name="settings_title">Inspector Preferences</string>
+    <string name="pref_all_packages_title">Default to All Packages</string>
+    <string name="pref_all_packages_desc">Include hidden and system packages on launch</string>
+    <string name="pref_show_locked_title">Show OS-locked permissions</string>
+    <string name="pref_show_locked_desc">Display signature and custom install-time flags by default</string>
+    <string name="pref_adb_prefix_title">Include \'adb shell\' prefix</string>
+    <string name="pref_adb_prefix_desc">Ready for desktop terminal execution</string>
+    <string name="pref_rollback_title">Include rollback comments</string>
+    <string name="pref_rollback_desc">Append commented commands to revert changes later</string>
+    <string name="pref_user_flag_title">Include --user profile flag</string>
+    <string name="pref_user_flag_desc_format">Add --user %1$s for Work Profile / Shelter setups</string>
+    <string name="local_only_badge">Local Only</string>
 
     <!-- Actions & Labels -->
     <string name="action_back">Navigate back</string>
@@ -44,13 +115,14 @@
     <string name="action_app_info">System App Info</string>
     <string name="action_export_script">Export Script</string>
     <string name="action_copy">Copy</string>
-    <string name="action_copy_script">Copy Script</string>
     <string name="action_share_script">Share</string>
-    <string name="action_save_sh">Save .sh</string>
-    <string name="action_stage_script">Stage in Script</string>
-    <string name="action_clear_staged">Clear All</string>
+    <string name="action_save_sh">.sh</string>
+    <string name="action_clear_staged">Clear</string>
     <string name="msg_copied">Copied to clipboard</string>
-    <string name="msg_staged">Added to Scripts queue</string>
-    <string name="msg_script_saved">Script saved</string>
-    <string name="msg_script_save_failed">Could not save script</string>
+    <string name="msg_script_copied">Script copied to clipboard</string>
+    <string name="msg_script_saved">Saved script file</string>
+    <string name="msg_script_save_failed">Could not save script file</string>
+    <string name="msg_share_failed">No app available to share script</string>
+    <string name="msg_open_app_info_failed">Could not open system app info</string>
+    <string name="msg_open_link_failed">No browser available to open link</string>
 </resources>

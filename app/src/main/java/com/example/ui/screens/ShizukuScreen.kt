@@ -34,6 +34,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,12 +47,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.UserPreferences
 import com.example.model.PackageScope
 import com.example.model.ShizukuState
+import com.example.model.ThemeMode
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.MonoIdStyle
 import com.example.ui.theme.PermScopeTokens
@@ -58,15 +64,18 @@ import com.example.ui.theme.PermScopeTokens
 fun ShizukuScreen(
     shizukuState: ShizukuState,
     prefs: UserPreferences,
+    currentUserId: String,
     onRequestPermission: () -> Unit,
     onReconnect: () -> Unit,
     onOpenShizukuApp: () -> Unit,
     onGetShizuku: () -> Unit,
     onOpenSetupGuide: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onToggleShowOsLocked: (Boolean) -> Unit,
     onToggleDefaultScopeAll: (Boolean) -> Unit,
     onToggleAdbPrefix: (Boolean) -> Unit,
     onToggleRollbackComments: (Boolean) -> Unit,
+    onToggleUserFlag: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val statusColors = PermScopeTokens.status
@@ -81,19 +90,19 @@ fun ShizukuScreen(
         item {
             Column {
                 Text(
-                    text = "Shizuku & Settings",
+                    text = stringResource(R.string.shizuku_screen_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "Direct shell bridge for pm & appops control",
+                    text = stringResource(R.string.shizuku_screen_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        // Hero Banner Card with generated illustration
+        // Hero Banner Card
         item {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
@@ -124,35 +133,35 @@ fun ShizukuScreen(
                                 bg = statusColors.warningBg,
                                 fg = statusColors.warningFg,
                                 icon = Icons.Rounded.Security,
-                                title = "Authorization Required",
+                                title = stringResource(R.string.shizuku_permission_needed),
                                 desc = "Shizuku is running! Grant PermScope access so it can bind the isolated shell UserService.",
                             )
                             is ShizukuState.Connecting -> StatusCardVisual(
                                 bg = MaterialTheme.colorScheme.primaryContainer,
                                 fg = MaterialTheme.colorScheme.onPrimaryContainer,
                                 icon = Icons.Rounded.Sync,
-                                title = "Binding Shizuku Service…",
+                                title = stringResource(R.string.shizuku_connecting),
                                 desc = "Waiting for the privileged UserService process to respond.",
                             )
                             is ShizukuState.Stopped -> StatusCardVisual(
                                 bg = statusColors.warningBg,
                                 fg = statusColors.warningFg,
                                 icon = Icons.Rounded.WarningAmber,
-                                title = "Shizuku Service Stopped",
+                                title = stringResource(R.string.shizuku_stopped),
                                 desc = "Open Shizuku and start the service via Wireless Debugging or ADB to enable direct controls.",
                             )
                             is ShizukuState.NotInstalled -> StatusCardVisual(
                                 bg = statusColors.lockedBg,
                                 fg = statusColors.lockedFg,
                                 icon = Icons.Rounded.ErrorOutline,
-                                title = "Shizuku Not Installed",
+                                title = stringResource(R.string.shizuku_not_installed),
                                 desc = "PermScope uses Shizuku exclusively for privileged permission control. Install Shizuku to unlock live toggling.",
                             )
                             is ShizukuState.Error -> StatusCardVisual(
                                 bg = statusColors.dangerBg,
                                 fg = statusColors.dangerFg,
                                 icon = Icons.Rounded.ErrorOutline,
-                                title = "Connection Issue",
+                                title = stringResource(R.string.shizuku_error),
                                 desc = shizukuState.message,
                             )
                         }
@@ -209,7 +218,7 @@ fun ShizukuScreen(
                                             .weight(1f)
                                             .testTag("get_shizuku_btn"),
                                     ) {
-                                        Text("Get Shizuku")
+                                        Text(stringResource(R.string.action_get_shizuku))
                                     }
                                     OutlinedButton(
                                         onClick = onReconnect,
@@ -217,7 +226,7 @@ fun ShizukuScreen(
                                     ) {
                                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Check")
+                                        Text(stringResource(R.string.action_check))
                                     }
                                 }
                                 is ShizukuState.Stopped -> {
@@ -227,7 +236,7 @@ fun ShizukuScreen(
                                             .weight(1f)
                                             .testTag("open_shizuku_btn"),
                                     ) {
-                                        Text("Open Shizuku")
+                                        Text(stringResource(R.string.action_open_shizuku))
                                     }
                                     OutlinedButton(
                                         onClick = onReconnect,
@@ -235,7 +244,7 @@ fun ShizukuScreen(
                                     ) {
                                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Refresh")
+                                        Text(stringResource(R.string.action_refresh))
                                     }
                                 }
                                 is ShizukuState.PermissionRequired -> {
@@ -245,13 +254,13 @@ fun ShizukuScreen(
                                             .weight(1f)
                                             .testTag("grant_shizuku_btn"),
                                     ) {
-                                        Text("Grant Access")
+                                        Text(stringResource(R.string.action_grant_shizuku))
                                     }
                                     OutlinedButton(
                                         onClick = onReconnect,
                                         modifier = Modifier.testTag("recheck_shizuku_btn"),
                                     ) {
-                                        Text("Refresh")
+                                        Text(stringResource(R.string.action_refresh))
                                     }
                                 }
                                 is ShizukuState.Connected,
@@ -265,15 +274,61 @@ fun ShizukuScreen(
                                     ) {
                                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Reconnect")
+                                        Text(stringResource(R.string.action_reconnect))
                                     }
                                     OutlinedButton(
                                         onClick = onOpenShizukuApp,
                                         modifier = Modifier.testTag("open_shizuku_btn"),
                                     ) {
-                                        Text("Open App")
+                                        Text(stringResource(R.string.action_open_app))
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Appearance / Dark Mode selector
+        item {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(16.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.appearance_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("theme_mode_segmented_row"),
+                    ) {
+                        val options = listOf(
+                            ThemeMode.SYSTEM to R.string.theme_system,
+                            ThemeMode.LIGHT to R.string.theme_light,
+                            ThemeMode.DARK to R.string.theme_dark,
+                        )
+                        options.forEachIndexed { index, (mode, labelRes) ->
+                            SegmentedButton(
+                                selected = prefs.themeMode == mode,
+                                onClick = { onThemeModeChange(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                                modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}"),
+                            ) {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -294,7 +349,7 @@ fun ShizukuScreen(
                     modifier = Modifier.padding(16.dp),
                 ) {
                     Text(
-                        text = "Quick Start (No Root Needed)",
+                        text = stringResource(R.string.shizuku_guide_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -321,7 +376,7 @@ fun ShizukuScreen(
                     ) {
                         Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Official Shizuku Setup Guide")
+                        Text(stringResource(R.string.shizuku_guide_btn))
                     }
                 }
             }
@@ -337,14 +392,14 @@ fun ShizukuScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Inspector Preferences",
+                        text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(10.dp))
                     PreferenceToggleRow(
-                        title = "Default to All Packages",
-                        subtitle = "Include hidden and system packages on launch",
+                        title = stringResource(R.string.pref_all_packages_title),
+                        subtitle = stringResource(R.string.pref_all_packages_desc),
                         checked = prefs.defaultScope == PackageScope.ALL,
                         onCheckedChange = onToggleDefaultScopeAll,
                     )
@@ -353,8 +408,8 @@ fun ShizukuScreen(
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                     PreferenceToggleRow(
-                        title = "Show OS-locked permissions",
-                        subtitle = "Display signature and custom install-time flags by default",
+                        title = stringResource(R.string.pref_show_locked_title),
+                        subtitle = stringResource(R.string.pref_show_locked_desc),
                         checked = prefs.showOsLockedByDefault,
                         onCheckedChange = onToggleShowOsLocked,
                     )
@@ -363,8 +418,8 @@ fun ShizukuScreen(
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                     PreferenceToggleRow(
-                        title = "Include 'adb shell' prefix",
-                        subtitle = "Ready for desktop terminal execution",
+                        title = stringResource(R.string.pref_adb_prefix_title),
+                        subtitle = stringResource(R.string.pref_adb_prefix_desc),
                         checked = prefs.includeAdbPrefix,
                         onCheckedChange = onToggleAdbPrefix,
                     )
@@ -373,10 +428,20 @@ fun ShizukuScreen(
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                     PreferenceToggleRow(
-                        title = "Include rollback comments",
-                        subtitle = "Append commented commands to revert changes later",
+                        title = stringResource(R.string.pref_rollback_title),
+                        subtitle = stringResource(R.string.pref_rollback_desc),
                         checked = prefs.includeRollbackComments,
                         onCheckedChange = onToggleRollbackComments,
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    PreferenceToggleRow(
+                        title = stringResource(R.string.pref_user_flag_title),
+                        subtitle = stringResource(R.string.pref_user_flag_desc_format, currentUserId),
+                        checked = prefs.includeUserFlag,
+                        onCheckedChange = onToggleUserFlag,
                     )
                 }
             }
@@ -407,12 +472,12 @@ fun ShizukuScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "PermScope",
+                                text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             StatusPill(
-                                text = "Local Only",
+                                text = stringResource(R.string.local_only_badge),
                                 containerColor = statusColors.connectedBg,
                                 contentColor = statusColors.connectedFg,
                             )

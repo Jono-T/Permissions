@@ -22,6 +22,12 @@ enum class PackageScope {
     ALL,
 }
 
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+}
+
 enum class AppListFilter {
     ALL,
     USER,
@@ -122,7 +128,10 @@ data class AppPermissionItem(
 ) {
     val isModifiedOrRestricted: Boolean
         get() = (isRuntime && !isGranted) ||
-            (liveAppOpMode != null && liveAppOpMode != AppOpMode.DEFAULT && liveAppOpMode != AppOpMode.ALLOW)
+            (liveAppOpMode != null &&
+                liveAppOpMode != AppOpMode.DEFAULT &&
+                liveAppOpMode != AppOpMode.ALLOW &&
+                liveAppOpMode != AppOpMode.FOREGROUND)
 }
 
 data class AppOpEntry(

@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.model.AppOpMode
 import com.example.model.ShizukuState
 import com.example.ui.theme.PermScopeTokens
@@ -160,42 +162,42 @@ fun ShizukuCompactBanner(
             bg = statusColors.connectedBg,
             fg = statusColors.connectedFg,
             icon = Icons.Rounded.CheckCircle,
-            title = "Shizuku connected",
+            title = stringResource(R.string.shizuku_connected),
             subtitle = state.modeLabel + " · Live AppOps active",
         )
         is ShizukuState.PermissionRequired -> BannerVisual(
             bg = statusColors.warningBg,
             fg = statusColors.warningFg,
             icon = Icons.Rounded.Security,
-            title = "Authorization needed",
+            title = stringResource(R.string.shizuku_permission_needed),
             subtitle = "Tap to grant Shizuku permission for direct control",
         )
         is ShizukuState.Connecting -> BannerVisual(
             bg = MaterialTheme.colorScheme.primaryContainer,
             fg = MaterialTheme.colorScheme.onPrimaryContainer,
             icon = Icons.Rounded.Sync,
-            title = "Connecting to Shizuku…",
+            title = stringResource(R.string.shizuku_connecting),
             subtitle = "Binding privileged UserService",
         )
         is ShizukuState.Stopped -> BannerVisual(
             bg = statusColors.warningBg,
             fg = statusColors.warningFg,
             icon = Icons.Rounded.WarningAmber,
-            title = "Shizuku service stopped",
+            title = stringResource(R.string.shizuku_stopped),
             subtitle = "Tap to open setup and start Wireless Debugging",
         )
         is ShizukuState.NotInstalled -> BannerVisual(
             bg = statusColors.lockedBg,
             fg = statusColors.lockedFg,
             icon = Icons.Rounded.ErrorOutline,
-            title = "Shizuku not installed",
+            title = stringResource(R.string.shizuku_not_installed),
             subtitle = "Inspecting read-only · Tap for Shizuku setup",
         )
         is ShizukuState.Error -> BannerVisual(
             bg = statusColors.dangerBg,
             fg = statusColors.dangerFg,
             icon = Icons.Rounded.ErrorOutline,
-            title = "Shizuku error",
+            title = stringResource(R.string.shizuku_error),
             subtitle = state.message,
         )
     }
@@ -332,7 +334,7 @@ fun SearchInputBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.action_clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )

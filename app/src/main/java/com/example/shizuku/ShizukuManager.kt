@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
-import android.os.UserHandle
+import android.os.Process
 import com.example.BuildConfig
 import com.example.model.AppOpMode
 import com.example.model.ShellResult
@@ -139,6 +139,10 @@ class ShizukuManager(private val context: Context) {
             return
         }
 
+        if (_state.value is ShizukuState.Connecting) {
+            return
+        }
+
         if (shellService != null && isServiceBound) {
             val uid = runCatching { shellService?.processUid }.getOrNull()
             if (uid != null) {
@@ -182,12 +186,17 @@ class ShizukuManager(private val context: Context) {
     }
 
     fun unbindShellService() {
-        if (!isServiceBound && shellService == null) return
-        runCatching {
-            Shizuku.unbindUserService(userServiceArgs, serviceConnection, true)
+        val wasConnecting = _state.value is ShizukuState.Connecting
+        if (isServiceBound || shellService != null || wasConnecting) {
+            runCatching {
+                Shizuku.unbindUserService(userServiceArgs, serviceConnection, true)
+            }
         }
         shellService = null
         isServiceBound = false
+        if (wasConnecting) {
+            _state.value = ShizukuState.Stopped
+        }
     }
 
     suspend fun runCommand(args: List<String>): ShellResult = withContext(Dispatchers.IO) {
@@ -242,14 +251,9 @@ class ShizukuManager(private val context: Context) {
         )
     }
 
-    private fun currentUserId(): String {
-        return try {
-            val userHandle = UserHandle.getUserHandleForUid(android.os.Process.myUid())
-            (userHandle.hashCode()).toString().takeIf { it.toIntOrNull() != null && it.toInt() >= 0 } ?: "0"
-        } catch (_: Exception) {
-            "0"
-        }
-    }
+    fun getCurrentUserId(): String = (Process.myUid() / 100_000).toString()
+
+    private fun currentUserId(): String = getCurrentUserId()
 
     companion object {
         const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"

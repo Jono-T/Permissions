@@ -32,7 +32,9 @@ object AppOpsParser {
                     isUidMode = isUidMode,
                     details = details,
                     description = PermissionDictionary.describeAppOp(opName),
-                    isModified = mode != AppOpMode.DEFAULT && mode != AppOpMode.ALLOW,
+                    isModified = mode != AppOpMode.DEFAULT &&
+                        mode != AppOpMode.ALLOW &&
+                        mode != AppOpMode.FOREGROUND,
                 )
             }
 

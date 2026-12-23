@@ -5,20 +5,22 @@ import com.example.data.PermissionDictionary
 import com.example.data.ScriptBuilder
 import com.example.model.AppOpMode
 import com.example.model.ScriptCommand
+import com.example.shizuku.ShellUserService
 import com.example.shizuku.ShizukuManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PermScopeUnitTest {
 
     @Test
-    fun parseAppOpsHandlesUidModesAndDetails() {
+    fun parseAppOpsHandlesUidModesAndForegroundNotModified() {
         val sample = """
             Uid mode: POST_NOTIFICATION: ignore; time=+10m ago
-            CAMERA: allow; time=+2d ago; duration=+5s
+            CAMERA: foreground; time=+2d ago
             START_FOREGROUND: deny; rejectTime=+3m ago
             MODIFY_AUDIO_SETTINGS: default
         """.trimIndent()
@@ -36,7 +38,7 @@ class PermScopeUnitTest {
         assertTrue(startFg.isModified)
 
         val camera = parsed.first { it.opName == "CAMERA" }
-        assertEquals(AppOpMode.ALLOW, camera.mode)
+        assertEquals(AppOpMode.FOREGROUND, camera.mode)
         assertFalse(camera.isModified)
     }
 
@@ -71,7 +73,7 @@ class PermScopeUnitTest {
     }
 
     @Test
-    fun shizukuValidatorsRejectInjectionCharacters() {
+    fun shizukuAndUserServiceValidatorsRejectUnsafeCalls() {
         assertTrue(ShizukuManager.isValidPackageName("app.morphe.android.youtube"))
         assertTrue(ShizukuManager.isValidPermissionName("android.permission.FOREGROUND_SERVICE_CAMERA"))
         assertTrue(ShizukuManager.isValidOpName("START_FOREGROUND"))
@@ -79,10 +81,38 @@ class PermScopeUnitTest {
         assertFalse(ShizukuManager.isValidPackageName("com.foo; rm -rf /"))
         assertFalse(ShizukuManager.isValidPermissionName("perm$(id)"))
         assertFalse(ShizukuManager.isValidOpName("CAMERA && echo hi"))
+
+        // Mirrored validation inside ShellUserService
+        assertNull(
+            ShellUserService.validateCommandArgs(
+                arrayOf("pm", "revoke", "--user", "0", "app.morphe.android.youtube", "android.permission.POST_NOTIFICATIONS")
+            )
+        )
+        assertNull(
+            ShellUserService.validateCommandArgs(
+                arrayOf("appops", "set", "--user", "10", "app.morphe.android.youtube", "START_FOREGROUND", "ignore")
+            )
+        )
+        assertNull(
+            ShellUserService.validateCommandArgs(
+                arrayOf("appops", "get", "--user", "0", "app.morphe.android.youtube")
+            )
+        )
+        assertNotNull(ShellUserService.validateCommandArgs(arrayOf("cmd", "package", "list")))
+        assertNotNull(
+            ShellUserService.validateCommandArgs(
+                arrayOf("appops", "set", "--user", "0", "com.evil;id", "CAMERA", "ignore")
+            )
+        )
+        assertNotNull(
+            ShellUserService.validateCommandArgs(
+                arrayOf("pm", "uninstall", "--user", "0", "com.example")
+            )
+        )
     }
 
     @Test
-    fun scriptBuilderFormatsAdbPrefixAndRollback() {
+    fun scriptBuilderFormatsAdbPrefixRollbackAndUserFlag() {
         val commands = listOf(
             ScriptCommand(
                 id = "1",
@@ -97,8 +127,10 @@ class PermScopeUnitTest {
             commands = commands,
             includeAdbPrefix = true,
             includeRollbackComments = true,
+            includeUserFlag = true,
+            userId = "10",
         )
-        assertTrue(out.contains("adb shell pm revoke app.morphe.android.youtube android.permission.POST_NOTIFICATIONS"))
-        assertTrue(out.contains("# adb shell pm grant app.morphe.android.youtube android.permission.POST_NOTIFICATIONS"))
+        assertTrue(out.contains("adb shell pm revoke --user 10 app.morphe.android.youtube android.permission.POST_NOTIFICATIONS"))
+        assertTrue(out.contains("# adb shell pm grant --user 10 app.morphe.android.youtube android.permission.POST_NOTIFICATIONS"))
     }
 }

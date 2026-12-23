@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -74,13 +75,13 @@ import com.example.ui.viewmodel.PermScopeViewModel
 
 enum class MainDestination(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    APPS("apps", "Apps", Icons.Rounded.Apps, Icons.Outlined.Apps),
-    SCRIPTS("scripts", "Scripts", Icons.Rounded.Terminal, Icons.Outlined.Terminal),
-    SHIZUKU("shizuku", "Shizuku", Icons.Rounded.Security, Icons.Outlined.Security),
+    APPS("apps", R.string.nav_apps, Icons.Rounded.Apps, Icons.Outlined.Apps),
+    SCRIPTS("scripts", R.string.nav_scripts, Icons.Rounded.Terminal, Icons.Outlined.Terminal),
+    SHIZUKU("shizuku", R.string.nav_shizuku, Icons.Rounded.Security, Icons.Outlined.Security),
 }
 
 class MainActivity : ComponentActivity() {
@@ -88,8 +89,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PermScopeTheme {
-                PermScopeRoot()
+            val vm: PermScopeViewModel = viewModel()
+            val prefs by vm.prefs.collectAsStateWithLifecycle()
+            PermScopeTheme(themeMode = prefs.themeMode) {
+                PermScopeRoot(vm = vm)
             }
         }
     }
@@ -97,7 +100,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun PermScopeRoot(
-    vm: PermScopeViewModel = viewModel(),
+    vm: PermScopeViewModel,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -108,9 +111,17 @@ private fun PermScopeRoot(
     val appsState by vm.appsState.collectAsStateWithLifecycle()
     val detailState by vm.detailState.collectAsStateWithLifecycle()
     val scriptCommands by vm.scriptCommands.collectAsStateWithLifecycle()
+    val currentUserId = remember { vm.currentUserId }
 
     var currentDestination by rememberSaveable { mutableStateOf(MainDestination.APPS) }
     var pendingScriptToSave by remember { mutableStateOf<String?>(null) }
+
+    val savedMsg = stringResource(R.string.msg_script_saved)
+    val saveFailedMsg = stringResource(R.string.msg_script_save_failed)
+    val shareFailedMsg = stringResource(R.string.msg_share_failed)
+    val openAppInfoFailedMsg = stringResource(R.string.msg_open_app_info_failed)
+    val openLinkFailedMsg = stringResource(R.string.msg_open_link_failed)
+    val scriptCopiedMsg = stringResource(R.string.msg_script_copied)
 
     // Zero-permission Storage Access Framework saver for .sh scripts
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -124,9 +135,9 @@ private fun PermScopeRoot(
                     stream.write(content.toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
-                vm.emitMessage("Saved script file")
+                vm.emitMessage(savedMsg)
             }.onFailure {
-                vm.emitMessage("Could not save script file")
+                vm.emitMessage(saveFailedMsg)
             }
         }
     }
@@ -160,7 +171,11 @@ private fun PermScopeRoot(
             putExtra(Intent.EXTRA_SUBJECT, "PermScope ADB Script")
             putExtra(Intent.EXTRA_TEXT, script)
         }
-        context.startActivity(Intent.createChooser(intent, "Share ADB Script"))
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, "Share ADB Script"))
+        }.onFailure {
+            vm.emitMessage(shareFailedMsg)
+        }
     }
 
     val openSystemAppInfo: (String) -> Unit = { pkg ->
@@ -169,16 +184,19 @@ private fun PermScopeRoot(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }
-            .onFailure { vm.emitMessage("Could not open system app info") }
+            .onFailure { vm.emitMessage(openAppInfoFailedMsg) }
     }
 
     val openShizukuApp: () -> Unit = {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(ShizukuManager.SHIZUKU_PACKAGE_NAME)
         if (launchIntent != null) {
             runCatching { context.startActivity(launchIntent) }
+                .onFailure { vm.emitMessage(openLinkFailedMsg) }
         } else {
             runCatching {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShizukuManager.SHIZUKU_PLAY_URL)))
+            }.onFailure {
+                vm.emitMessage(openLinkFailedMsg)
             }
         }
     }
@@ -187,7 +205,7 @@ private fun PermScopeRoot(
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }.onFailure {
-            vm.emitMessage("No browser available to open link")
+            vm.emitMessage(openLinkFailedMsg)
         }
     }
 
@@ -204,7 +222,6 @@ private fun PermScopeRoot(
             currentDestination == MainDestination.APPS &&
             detailState.selectedPackage != null
 
-        // Handle system back cleanly when viewing an app detail sub-screen
         BackHandler(enabled = showingDetailFullScreen) {
             vm.clearSelectedApp()
         }
@@ -235,7 +252,7 @@ private fun PermScopeRoot(
                                         scriptCount = stagedActiveCount,
                                     )
                                 },
-                                label = { Text(dest.label) },
+                                label = { Text(stringResource(dest.labelRes)) },
                                 modifier = Modifier.testTag("nav_${dest.route}"),
                             )
                         }
@@ -267,7 +284,7 @@ private fun PermScopeRoot(
                                         scriptCount = stagedActiveCount,
                                     )
                                 },
-                                label = { Text(dest.label) },
+                                label = { Text(stringResource(dest.labelRes)) },
                                 modifier = Modifier.testTag("rail_${dest.route}"),
                             )
                         }
@@ -283,11 +300,13 @@ private fun PermScopeRoot(
                                     AppsScreen(
                                         appsState = appsState,
                                         shizukuState = shizukuState,
+                                        themeMode = prefs.themeMode,
                                         selectedPackage = detailState.selectedPackage,
                                         onScopeChange = vm::setScope,
                                         onFilterChange = vm::setAppFilter,
                                         onSearchChange = vm::setAppSearch,
                                         onRefresh = vm::refreshApps,
+                                        onToggleTheme = vm::setThemeMode,
                                         onAppClick = vm::selectApp,
                                         onShizukuBannerClick = { currentDestination = MainDestination.SHIZUKU },
                                         modifier = Modifier.width(360.dp),
@@ -344,11 +363,13 @@ private fun PermScopeRoot(
                                 AppsScreen(
                                     appsState = appsState,
                                     shizukuState = shizukuState,
+                                    themeMode = prefs.themeMode,
                                     selectedPackage = detailState.selectedPackage,
                                     onScopeChange = vm::setScope,
                                     onFilterChange = vm::setAppFilter,
                                     onSearchChange = vm::setAppSearch,
                                     onRefresh = vm::refreshApps,
+                                    onToggleTheme = vm::setThemeMode,
                                     onAppClick = vm::selectApp,
                                     onShizukuBannerClick = { currentDestination = MainDestination.SHIZUKU },
                                 )
@@ -359,12 +380,14 @@ private fun PermScopeRoot(
                             ScriptsScreen(
                                 commands = scriptCommands,
                                 prefs = prefs,
+                                currentUserId = currentUserId,
                                 onToggleAdbPrefix = vm::setIncludeAdbPrefix,
                                 onToggleRollback = vm::setIncludeRollbackComments,
+                                onToggleUserFlag = vm::setIncludeUserFlag,
                                 onToggleCommand = vm::toggleScriptCommand,
                                 onRemoveCommand = vm::removeScriptCommand,
                                 onClearAll = vm::clearScriptCommands,
-                                onCopyScript = { script -> copyToClipboard(script, "Script copied to clipboard") },
+                                onCopyScript = { script -> copyToClipboard(script, scriptCopiedMsg) },
                                 onShareScript = shareScript,
                                 onSaveScript = { script ->
                                     pendingScriptToSave = script
@@ -378,17 +401,20 @@ private fun PermScopeRoot(
                             ShizukuScreen(
                                 shizukuState = shizukuState,
                                 prefs = prefs,
+                                currentUserId = currentUserId,
                                 onRequestPermission = vm::requestShizukuPermission,
                                 onReconnect = vm::reconnectShizuku,
                                 onOpenShizukuApp = openShizukuApp,
                                 onGetShizuku = { openExternalUrl(ShizukuManager.SHIZUKU_PLAY_URL) },
                                 onOpenSetupGuide = { openExternalUrl(ShizukuManager.SHIZUKU_GUIDE_URL) },
+                                onThemeModeChange = vm::setThemeMode,
                                 onToggleShowOsLocked = vm::setShowOsLockedByDefault,
                                 onToggleDefaultScopeAll = { all ->
                                     vm.setScope(if (all) PackageScope.ALL else PackageScope.LAUNCHABLE)
                                 },
                                 onToggleAdbPrefix = vm::setIncludeAdbPrefix,
                                 onToggleRollbackComments = vm::setIncludeRollbackComments,
+                                onToggleUserFlag = vm::setIncludeUserFlag,
                             )
                         }
                     }
@@ -404,6 +430,7 @@ private fun DestinationIcon(
     selected: Boolean,
     scriptCount: Int,
 ) {
+    val label = stringResource(dest.labelRes)
     val icon = if (selected) dest.selectedIcon else dest.unselectedIcon
     if (dest == MainDestination.SCRIPTS && scriptCount > 0) {
         BadgedBox(
@@ -413,9 +440,9 @@ private fun DestinationIcon(
                 }
             }
         ) {
-            Icon(imageVector = icon, contentDescription = dest.label)
+            Icon(imageVector = icon, contentDescription = label)
         }
     } else {
-        Icon(imageVector = icon, contentDescription = dest.label)
+        Icon(imageVector = icon, contentDescription = label)
     }
 }

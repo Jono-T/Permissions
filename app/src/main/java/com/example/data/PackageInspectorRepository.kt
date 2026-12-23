@@ -17,6 +17,7 @@ import com.example.model.PackageScope
 import com.example.model.ProtectionKind
 import com.example.model.ShizukuState
 import com.example.shizuku.ShizukuManager
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -25,6 +26,8 @@ class PackageInspectorRepository(
     private val shizukuManager: ShizukuManager,
 ) {
     private val pm: PackageManager = context.packageManager
+    private val protectionCache = ConcurrentHashMap<String, ProtectionKind>()
+    private val labelCache = ConcurrentHashMap<String, String>()
 
     suspend fun loadApps(
         scope: PackageScope,
@@ -122,7 +125,14 @@ class PackageInspectorRepository(
             emptyList()
         }
 
-        val liveOpMap = liveOps.associateBy { it.opName }
+        val liveOpMap = buildMap {
+            liveOps.forEach { entry ->
+                val existing = get(entry.opName)
+                if (existing == null || entry.isUidMode) {
+                    put(entry.opName, entry)
+                }
+            }
+        }
         val requested = pkgInfo.requestedPermissions ?: emptyArray()
         val flags = pkgInfo.requestedPermissionsFlags ?: IntArray(0)
 
@@ -247,7 +257,8 @@ class PackageInspectorRepository(
     }
 
     private fun getProtectionKind(permissionName: String): ProtectionKind {
-        return try {
+        protectionCache[permissionName]?.let { return it }
+        val resolved = try {
             val info = pm.getPermissionInfo(permissionName, 0)
             val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 info.protection
@@ -272,14 +283,21 @@ class PackageInspectorRepository(
             if (permissionName.startsWith("android.permission.")) ProtectionKind.INSTALL
             else ProtectionKind.CUSTOM
         }
+        protectionCache[permissionName] = resolved
+        return resolved
     }
 
     private fun getSystemPermissionLabel(permissionName: String): String? {
-        return try {
+        labelCache[permissionName]?.let { cached ->
+            return cached.ifEmpty { null }
+        }
+        val resolved = try {
             val info = pm.getPermissionInfo(permissionName, 0)
             info.loadLabel(pm)?.toString()
         } catch (_: Exception) {
             null
         }
+        labelCache[permissionName] = resolved.orEmpty()
+        return resolved
     }
 }

@@ -61,9 +61,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.model.AppDetailData
 import com.example.model.AppOpEntry
 import com.example.model.AppOpMode
@@ -128,14 +130,14 @@ fun AppDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Navigate back",
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 } else {
                     Spacer(Modifier.width(12.dp))
                 }
                 Text(
-                    text = detail?.app?.label ?: "Inspector",
+                    text = detail?.app?.label ?: stringResource(R.string.inspector_title_fallback),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -148,7 +150,7 @@ fun AppDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Terminal,
-                            contentDescription = "Snapshot app changes to Scripts",
+                            contentDescription = stringResource(R.string.action_export_script),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -158,7 +160,7 @@ fun AppDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenInNew,
-                            contentDescription = "Open system app info",
+                            contentDescription = stringResource(R.string.action_app_info),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -169,7 +171,7 @@ fun AppDetailScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh app details",
+                        contentDescription = stringResource(R.string.action_refresh),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -190,9 +192,8 @@ fun AppDetailScreen(
             detail == null -> {
                 EmptyStatePanel(
                     icon = Icons.Rounded.Security,
-                    title = "Select an app to inspect",
-                    subtitle = detailState.error
-                        ?: "Choose any installed package to inspect runtime permissions, hidden install flags, and live AppOps.",
+                    title = stringResource(R.string.inspector_empty_title),
+                    subtitle = detailState.error ?: stringResource(R.string.inspector_empty_subtitle),
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -218,7 +219,7 @@ fun AppDetailScreen(
                         onClick = { onTabChange(DetailTab.PERMISSIONS) },
                         text = {
                             Text(
-                                text = "Permissions (${detail.permissions.size})",
+                                text = stringResource(R.string.tab_permissions_count, detail.permissions.size),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -230,7 +231,11 @@ fun AppDetailScreen(
                         onClick = { onTabChange(DetailTab.APP_OPS) },
                         text = {
                             Text(
-                                text = if (detail.appOpsLoaded) "AppOps (${detail.appOps.size})" else "AppOps",
+                                text = if (detail.appOpsLoaded) {
+                                    stringResource(R.string.tab_appops_count, detail.appOps.size)
+                                } else {
+                                    stringResource(R.string.tab_appops)
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -242,7 +247,7 @@ fun AppDetailScreen(
                         onClick = { onTabChange(DetailTab.HIDDEN_CUSTOM) },
                         text = {
                             Text(
-                                text = "Hidden (${detail.app.hiddenPermissions})",
+                                text = stringResource(R.string.tab_hidden_count, detail.app.hiddenPermissions),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -256,9 +261,9 @@ fun AppDetailScreen(
                     query = detailState.searchQuery,
                     onQueryChange = onSearchChange,
                     placeholder = if (detailState.activeTab == DetailTab.APP_OPS) {
-                        "Filter live AppOps"
+                        stringResource(R.string.search_appops_hint)
                     } else {
-                        "Search permissions or descriptions"
+                        stringResource(R.string.search_permissions_hint)
                     },
                     testTag = "detail_search_input",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -397,7 +402,7 @@ private fun AppSummaryCard(
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy package ID",
+                            contentDescription = stringResource(R.string.action_copy),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(13.dp),
                         )
@@ -417,28 +422,28 @@ private fun AppSummaryCard(
             ) {
                 StatChip(
                     value = "${app.grantedPermissions}",
-                    label = "Granted",
+                    label = stringResource(R.string.label_granted),
                     bg = statusColors.connectedBg.copy(alpha = 0.7f),
                     fg = statusColors.connectedFg,
                     modifier = Modifier.weight(1f),
                 )
                 StatChip(
                     value = "${app.runtimePermissions}",
-                    label = "Runtime",
+                    label = stringResource(R.string.label_runtime),
                     bg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                     fg = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
                 StatChip(
                     value = "${app.hiddenPermissions}",
-                    label = "Install",
+                    label = stringResource(R.string.label_install),
                     bg = statusColors.lockedBg,
                     fg = statusColors.lockedFg,
                     modifier = Modifier.weight(1f),
                 )
                 StatChip(
                     value = "${app.modifiedCount}",
-                    label = "Modified",
+                    label = stringResource(R.string.label_modified),
                     bg = if (app.modifiedCount > 0) statusColors.warningBg else MaterialTheme.colorScheme.surfaceContainer,
                     fg = if (app.modifiedCount > 0) statusColors.warningFg else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -466,7 +471,7 @@ private fun AppSummaryCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Read-only mode. Connect Shizuku to toggle permissions & read live AppOps.",
+                            text = stringResource(R.string.inspector_readonly_banner),
                             style = MaterialTheme.typography.bodySmall,
                             color = statusColors.warningFg,
                         )
@@ -524,11 +529,11 @@ private fun PermissionFilterRow(
             .padding(horizontal = 16.dp, vertical = 2.dp),
     ) {
         val options = listOf(
-            PermissionFilter.ALL to "All",
-            PermissionFilter.CONTROLLABLE to "Controllable",
-            PermissionFilter.GRANTED to "Granted",
-            PermissionFilter.DENIED to "Denied / Mod",
-            PermissionFilter.OS_LOCKED to "OS-Locked",
+            PermissionFilter.ALL to stringResource(R.string.filter_all),
+            PermissionFilter.CONTROLLABLE to stringResource(R.string.filter_controllable),
+            PermissionFilter.GRANTED to stringResource(R.string.filter_granted),
+            PermissionFilter.DENIED to stringResource(R.string.filter_denied),
+            PermissionFilter.OS_LOCKED to stringResource(R.string.filter_locked),
         )
         options.forEach { (filter, label) ->
             FilterChip(
@@ -558,8 +563,8 @@ private fun PermissionListContent(
     if (items.isEmpty()) {
         EmptyStatePanel(
             icon = Icons.Rounded.Security,
-            title = "No matching permissions",
-            subtitle = "Adjust the search or filter chips to see other declared permissions.",
+            title = stringResource(R.string.empty_permissions_title),
+            subtitle = stringResource(R.string.empty_permissions_subtitle),
             modifier = modifier,
         )
         return
@@ -651,7 +656,7 @@ private fun PermissionDetailCard(
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy permission name",
+                            contentDescription = stringResource(R.string.action_copy),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             modifier = Modifier.size(12.dp),
                         )
@@ -695,13 +700,13 @@ private fun PermissionDetailCard(
                     contentColor = protFg,
                 )
                 StatusPill(
-                    text = if (item.isGranted) "Granted" else "Denied",
+                    text = if (item.isGranted) stringResource(R.string.label_granted) else stringResource(R.string.label_denied),
                     containerColor = if (item.isGranted) statusColors.connectedBg else statusColors.dangerBg,
                     contentColor = if (item.isGranted) statusColors.connectedFg else statusColors.dangerFg,
                 )
                 when (item.controlCapability) {
                     ControlCapability.RUNTIME_TOGGLE -> StatusPill(
-                        text = "PM Toggle",
+                        text = stringResource(R.string.label_pm_toggle),
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         leadingIcon = Icons.Rounded.Tune,
@@ -713,7 +718,7 @@ private fun PermissionDetailCard(
                         isMono = true,
                     )
                     ControlCapability.OS_LOCKED -> StatusPill(
-                        text = "OS-Locked",
+                        text = stringResource(R.string.label_os_locked),
                         containerColor = statusColors.lockedBg,
                         contentColor = statusColors.lockedFg,
                         leadingIcon = Icons.Rounded.Lock,
@@ -721,7 +726,6 @@ private fun PermissionDetailCard(
                 }
             }
 
-            // Direct AppOp control row for non-runtime install/hidden permissions mapped to an AppOp
             if (!item.isRuntime && item.mappedAppOp != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -744,7 +748,6 @@ private fun PermissionDetailCard(
 
             Spacer(Modifier.height(6.dp))
 
-            // Footer controls: expand details & stage in Script
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -761,7 +764,9 @@ private fun PermissionDetailCard(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (expanded) "Hide details" else "Why / details",
+                        text = stringResource(
+                            if (expanded) R.string.action_hide_details else R.string.action_show_details
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -777,7 +782,13 @@ private fun PermissionDetailCard(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (item.controlCapability == ControlCapability.OS_LOCKED) "Audit note" else "Stage script",
+                        text = stringResource(
+                            if (item.controlCapability == ControlCapability.OS_LOCKED) {
+                                R.string.action_audit_note
+                            } else {
+                                R.string.action_stage_script
+                            }
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -837,12 +848,12 @@ private fun AppOpsListContent(
     if (!isConnected) {
         EmptyStatePanel(
             icon = Icons.Rounded.Tune,
-            title = "Shizuku required for live AppOps",
-            subtitle = "Connect Shizuku to query and toggle real device operations directly via appops.",
+            title = stringResource(R.string.appops_shizuku_required_title),
+            subtitle = stringResource(R.string.appops_shizuku_required_subtitle),
             modifier = modifier,
             action = {
                 TextButton(onClick = onOpenShizukuTab) {
-                    Text("Open Shizuku Setup")
+                    Text(stringResource(R.string.action_open_shizuku_setup))
                 }
             },
         )
@@ -852,7 +863,7 @@ private fun AppOpsListContent(
     if (!detail.appOpsLoaded) {
         EmptyStatePanel(
             icon = Icons.Rounded.Tune,
-            title = "Could not load AppOps",
+            title = stringResource(R.string.appops_error_title),
             subtitle = detail.appOpsError ?: "Refresh to query appops output again.",
             modifier = modifier,
         )
@@ -869,8 +880,8 @@ private fun AppOpsListContent(
     if (filtered.isEmpty()) {
         EmptyStatePanel(
             icon = Icons.Rounded.Tune,
-            title = "No AppOps reported",
-            subtitle = "This app has no matching AppOps entries on the current Android version.",
+            title = stringResource(R.string.appops_empty_title),
+            subtitle = stringResource(R.string.appops_empty_subtitle),
             modifier = modifier,
         )
         return
